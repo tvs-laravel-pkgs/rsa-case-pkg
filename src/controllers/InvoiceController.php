@@ -208,6 +208,7 @@ class InvoiceController extends Controller {
 				'asps.bank_ifsc_code as bank_ifsc_code',
 				'asps.pan_number as pan_number',
 				'asps.check_in_favour as check_in_favour',
+				'asps.supplier_number as supplier_number',
 				'clients.financial_dimension',
 				'bo_invoice_amount.value as invoice_amount',
 				'bo_net_amount.value as net_amount',

@@ -1281,6 +1281,15 @@ class Activity extends Model {
 							}
 						}
 
+						//VALIDATE ASP SERVICE PRICE BEFORE SAVING TO AVOID ROLLBACK OF INSERTED RECORDS
+                        if ($activity_save_eligible && $finance_status->po_eligibility_type_id != 342) {
+                        	$aspServicePriceResponse = getActivityKMPrices($service_type, $asp, $dataSourceId, $case->date);
+                        	if (!$aspServicePriceResponse['success']) {
+                        		$status['errors'][] = $aspServicePriceResponse['error'];
+                        		$activity_save_eligible = false;
+                        	}
+                        }
+
 						if ($activity_save_eligible) {
 							$activity->fill($record);
 
@@ -2646,6 +2655,54 @@ class Activity extends Model {
 		sendWhatsappSMS($this->id, 1201, $inputRequests);
 	}
 
+	public function sendPlatformFeeNotEnabledWhatsappSms() {
+		//TEMPLATE TO BE CONFIGURED AFTER APPROVAL BY BUSINESS TEAM
+		$templateId = config('rsa.PLATFORM_FEE_NOT_ENABLED_WHATSAPP_TEMPLATE_ID');
+		if (empty($templateId)) {
+			return;
+		}
+
+		$aspName = !empty($this->asp->name) ? $this->asp->name : '--';
+		$aspWhatsAppNumber = $this->asp->whatsapp_number;
+		$activityNumber = $this->crm_activity_id;
+
+		$senderNumber = config('constants')['whatsapp_api_sender'];
+
+		$bodyParameterValues = new \stdClass();
+		$bodyParameterValues->{'0'} = $aspName;
+		$bodyParameterValues->{'1'} = $activityNumber;
+
+		$inputRequests = [
+			"message" => [
+				"channel" => "WABA",
+				"content" => [
+					"preview_url" => false,
+					"type" => "MEDIA_TEMPLATE",
+					"mediaTemplate" => [
+						"templateId" => $templateId,
+						"bodyParameterValues" => $bodyParameterValues,
+					],
+				],
+				"recipient" => [
+					"to" => "91" . $aspWhatsAppNumber,
+					"recipient_type" => "individual",
+				],
+				"sender" => [
+					"from" => $senderNumber,
+				],
+				"preferences" => [
+					"webHookDNId" => "1001",
+				],
+			],
+			"metaData" => [
+				"version" => "v1.0.9",
+			],
+		];
+
+		//SEND WHATSAPP SMS
+		sendWhatsappSMS($this->id, 1514, $inputRequests); //PLATFORM FEE NOT ENABLED
+	}
+
 	public function sendActivityCancelledWhatsappSms() {
 		$aspName = !empty($this->asp->name) ? $this->asp->name : '--';
 		$aspWhatsAppNumber = $this->asp->whatsapp_number;
@@ -3035,7 +3092,9 @@ class Activity extends Model {
 
 			//GET INVOICE AMOUNT FROM ACTIVITY DETAIL
 			$activity_detail = self::select(
-				DB::raw('SUM(bo_invoice_amount.value) as invoice_amount')
+				DB::raw('SUM(bo_invoice_amount.value) as invoice_amount'),
+				//TAXABLE VALUE (INVOICE AMOUNT EXCLUDING GST) FOR PLATFORM FEE
+				DB::raw('SUM(COALESCE(bo_invoice_amount.value, 0) - COALESCE((SELECT bo_tax_amount.value FROM activity_details as bo_tax_amount WHERE bo_tax_amount.activity_id = activities.id AND bo_tax_amount.key_id = 179 ORDER BY bo_tax_amount.id ASC LIMIT 1), 0)) as taxable_amount') //BO TAX AMOUNT (SUBQUERY TO AVOID DUPLICATING THE INVOICE AMOUNT ROWS)
 			)
 				->leftjoin('activity_details as bo_invoice_amount', function ($join) {
 					$join->on('bo_invoice_amount.activity_id', 'activities.id')
@@ -3056,6 +3115,22 @@ class Activity extends Model {
 			$data['activities'] = $activities;
 			$data['invoice_amount'] = number_format($activity_detail->invoice_amount, 2);
 			$data['invoice_amount_in_word'] = getIndianCurrency($activity_detail->invoice_amount);
+
+			//PLATFORM FEE (DISPLAY ONLY)
+			$data['platform_fee_ack_pending'] = $asp->isPlatformFeeAckPending() ? true : false;
+			$data['platform_fee_applicable'] = ($asp->enable_platform_fee || $data['platform_fee_ack_pending']) ? true : false;
+			if ($data['platform_fee_applicable']) {
+				$platformFee = Invoices::calculatePlatformFee($activity_detail->taxable_amount);
+				$data['platform_fee_percentage'] = $platformFee['percentage'];
+				$data['platform_fee_amount'] = number_format($platformFee['amount'], 2);
+				$data['net_payable_amount'] = number_format(floatval($activity_detail->invoice_amount) - $platformFee['amount'], 2);
+				//PLATFORM FEE SPLITUP (TAXABLE VALUE + GST - PLATFORM FEE = NET PAYABLE)
+				$data['platform_fee_taxable_value'] = number_format(floatval($activity_detail->taxable_amount), 2);
+				$data['platform_fee_show_gst'] = $asp->has_gst ? true : false;
+				$data['platform_fee_gst_amount'] = number_format(floatval($activity_detail->invoice_amount) - floatval($activity_detail->taxable_amount), 2);
+				$data['platform_fee_gst_percentage'] = floatval($activities->max('total_tax_perc_value'));
+			}
+
 			$data['asp'] = $asp;
 			$data['inv_no'] = generateInvoiceNumber();
 			$data['inv_date'] = date("d-m-Y");

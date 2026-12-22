@@ -4,6 +4,7 @@ namespace Abs\RsaCasePkg;
 use Abs\RsaCasePkg\Activity;
 use Abs\RsaCasePkg\ActivityReport;
 use App\Asp;
+use App\GenericInvoice;
 use App\Http\Controllers\Admin\AxaptaExportController;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\SoapController;
@@ -209,6 +210,7 @@ class InvoiceController extends Controller {
 				'asps.pan_number as pan_number',
 				'asps.check_in_favour as check_in_favour',
 				'asps.supplier_number as supplier_number',
+				'asps.supplier_site_number as supplier_site_number',
 				'clients.financial_dimension',
 				'bo_invoice_amount.value as invoice_amount',
 				'bo_net_amount.value as net_amount',
@@ -270,13 +272,21 @@ class InvoiceController extends Controller {
 				->groupBy('activities.id')
 				->get();
 
-			if ($activities->isEmpty()) {
+			//KEEP THE TICKETS OF EACH ASP INVOICE TOGETHER SO ITS PLATFORM FEE ROW FOLLOWS THEM
+			$activities = $activities->groupBy('invoice_id')->flatten(1);
+
+			//PLATFORM FEE CREDIT NOTES DATED IN THE PERIOD
+			$platformFeeCreditNotes = $this->getPlatformFeeCreditNotesForAxapta($startDate, $endDate);
+
+			if ($activities->isEmpty() && $platformFeeCreditNotes->isEmpty()) {
 				return Redirect::to(route('angular') . '/#!/rsa-case-pkg/invoice/list/' . $request->typeId)->with('error', 'No data not found');
 			}
 
 			$invoice_ids = $activities->pluck('invoice_id')->toArray();
-			$exportInfo = $this->getaxapta->startExportInvoice($invoice_ids, $activities);
-			$exportSheet2Info = $this->getaxapta->startSheet2ExportInvoice($invoice_ids, $activities);
+			//PLATFORM FEE INVOICES OF THE EXPORTED ASP INVOICES
+			$platformFeeInvoices = $this->getPlatformFeeInvoicesForAxapta($invoice_ids);
+			$exportInfo = $this->getaxapta->startExportInvoice($invoice_ids, $activities, $platformFeeInvoices, $platformFeeCreditNotes);
+			$exportSheet2Info = $this->getaxapta->startSheet2ExportInvoice($invoice_ids, $activities, $platformFeeInvoices, $platformFeeCreditNotes);
 
 			if (!$exportInfo) {
 				return Redirect::to(route('angular') . '/#!/rsa-case-pkg/invoice/list/' . $request->typeId)->with('error', 'Invoice not found');
@@ -302,6 +312,66 @@ class InvoiceController extends Controller {
 		} catch (\Exception $e) {
 			return Redirect::to(route('angular') . '/#!/rsa-case-pkg/invoice/list/' . $request->typeId)->with('error', $e->getMessage() . '. Line:' . $e->getLine() . '. File:' . $e->getFile());
 		}
+	}
+
+	//AXAPTA EXPORT - PLATFORM FEE INVOICES OF THE GIVEN ASP INVOICES (KEYED BY ASP INVOICE ID) WITH THE RECIPIENT (PARENT) ASP DETAILS
+	private function getPlatformFeeInvoicesForAxapta($invoiceIds) {
+		$invoiceIds = array_values(array_unique(array_filter($invoiceIds)));
+		if (empty($invoiceIds)) {
+			return collect();
+		}
+
+		return Invoices::select([
+			'Invoices.id as asp_invoice_id',
+			'Invoices.invoice_no as asp_invoice_no',
+			'generic_invoices.number as fee_number',
+			'generic_invoices.date as fee_date',
+			'generic_invoices.amount as fee_amount',
+			'asps.asp_code',
+			'asps.axpta_code',
+			'asps.workshop_name',
+			'asps.supplier_number',
+			'asps.supplier_site_number',
+			'locations.name as location_name',
+		])
+			->join('generic_invoices', 'generic_invoices.id', '=', 'Invoices.platform_fee_invoice_id')
+			->join('asps', 'asps.id', '=', 'generic_invoices.invoice_to_id')
+			->leftJoin('locations', 'locations.id', '=', 'asps.location_id')
+			->whereIn('Invoices.id', $invoiceIds)
+			->where('generic_invoices.invoice_type_id', AspPlatformFeeService::INVOICE_TYPE_ID)
+			->whereNull('generic_invoices.deleted_at')
+			->get()
+			->keyBy('asp_invoice_id');
+	}
+
+	//AXAPTA EXPORT - PLATFORM FEE CREDIT NOTES DATED IN THE PERIOD WITH THE RECIPIENT (PARENT) ASP DETAILS. THE ASP INVOICE NUMBER IS THE CREDIT NOTE LINE DESCRIPTION AS THE CANCELLED ASP INVOICE IS DELETED
+	private function getPlatformFeeCreditNotesForAxapta($startDate, $endDate) {
+		return GenericInvoice::select([
+			'generic_invoices.id',
+			'generic_invoices.number as fee_number',
+			'generic_invoices.date as fee_date',
+			'generic_invoices.amount as fee_amount',
+			'generic_invoice_item_details.description as asp_invoice_no',
+			'asps.asp_code',
+			'asps.axpta_code',
+			'asps.workshop_name',
+			'asps.supplier_number',
+			'asps.supplier_site_number',
+			'locations.name as location_name',
+		])
+			->join('asps', 'asps.id', '=', 'generic_invoices.invoice_to_id')
+			->leftJoin('locations', 'locations.id', '=', 'asps.location_id')
+			->leftJoin('generic_invoice_item_details', 'generic_invoice_item_details.invoice_id', '=', 'generic_invoices.id')
+			->where('generic_invoices.invoice_type_id', AspPlatformFeeService::CREDIT_NOTE_TYPE_ID)
+			->where(function ($query) use ($startDate, $endDate) {
+				if (!empty($startDate) && !empty($endDate)) {
+					$query->whereBetween('generic_invoices.date', [$startDate, $endDate]);
+				}
+			})
+			->groupBy('generic_invoices.id')
+			->orderBy('generic_invoices.date')
+			->orderBy('generic_invoices.id')
+			->get();
 	}
 
 	public function getPaymentInfo($invoice_id) {

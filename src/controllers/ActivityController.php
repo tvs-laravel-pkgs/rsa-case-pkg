@@ -2093,8 +2093,27 @@ class ActivityController extends Controller {
 				$isActivityBulk = $this->isActivityBulkOnApproval($activity);
 				$isApproved = false;
 				$approver = '';
-				//GREATER THAN 10000
-				if (floatval($request->bo_net_amount) > 10000) {
+				//VEHICLE DELIVERY - L1 ONLY VERIFICATION IRRESPECTIVE OF AMOUNT
+				if ($this->isL1OnlyVerification($activity)) {
+					$activityStatusId = 11; //Waiting for Invoice Generation by ASP
+					$isApproved = true;
+					$approver = '1';
+					if ($isServiceTypeChanged) {
+						$activity->service_type_changed_on_level = 1;
+						$activity->l1_changed_service_type_id = $request->boServiceTypeId;
+					}
+					if ($isKmTravelledChanged) {
+						$activity->km_changed_on_level = 1;
+					}
+					if ($isNotCollectedChanged) {
+						$activity->not_collected_amount_changed_on_level = 1;
+					}
+					if ($isCollectedChanged) {
+						$activity->collected_amount_changed_on_level = 1;
+					}
+					$sendBreakdownOrEmptyreturnChargesWhatsappSms = true;
+				} elseif (floatval($request->bo_net_amount) > 10000) {
+					//GREATER THAN 10000
 					//L1
 					if (Auth::user()->activity_approval_level_id == 1) {
 						if ($isActivityBulk) {
@@ -2517,6 +2536,53 @@ class ActivityController extends Controller {
 		return $l2ApprovalRequired;
 	}
 
+	// VEHICLE DELIVERY TICKET IS ELIGIBLE FOR L1 ONLY VERIFICATION (IRRESPECTIVE OF AMOUNT) WHEN
+	// 1. APPROVER IS L1 (TICKETS WAITING FOR L2 / L3 / L4 FOLLOW THE EXISTING AMOUNT BASED FLOW)
+	// 2. CASE TYPE IS VEHICLE DELIVERY
+	// 3. FIRST L1 APPROVAL OF THE TICKET (ALREADY L1 APPROVED TICKETS FOLLOW THE EXISTING AMOUNT BASED FLOW)
+	// 4. CC SERVICE, ASP SERVICE AND FINAL SERVICE ARE VEHICLE TRANSFER (SERVICE NOT CHANGED BY ASP / APPROVER)
+	public function isL1OnlyVerification($activity) {
+		$vehicleTransferServiceTypeId = 40; //Vehicle Transfer
+
+		//1. L1 APPROVER
+		if (Auth::user()->activity_approval_level_id != 1) {
+			return false;
+		}
+
+		//2. VEHICLE DELIVERY CASE
+		if (!$activity->case || $activity->case->type_id != 1461) {
+			return false;
+		}
+
+		//3. FIRST L1 APPROVAL
+		$activityLog = ActivityLog::select([
+			'id',
+			'bo_approved_at',
+		])
+			->where('activity_id', $activity->id)
+			->first();
+		if ($activityLog && !empty(checkDateTimeAndReturnValidDateTimeVal($activityLog->bo_approved_at))) {
+			return false;
+		}
+
+		//4. CC, ASP AND FINAL SERVICE SHOULD BE VEHICLE TRANSFER
+		if ($activity->service_type_id != $vehicleTransferServiceTypeId) {
+			return false;
+		}
+		$ccServiceTypeVal = $activity->detail(153) ? $activity->detail(153)->value : '';
+		$aspServiceTypeVal = $activity->detail(157) ? $activity->detail(157)->value : '';
+		if (empty($ccServiceTypeVal) || empty($aspServiceTypeVal)) {
+			return false;
+		}
+		$ccServiceType = ServiceType::where('name', $ccServiceTypeVal)->first();
+		$aspServiceType = ServiceType::where('name', $aspServiceTypeVal)->first();
+		if (!$ccServiceType || !$aspServiceType || $ccServiceType->id != $vehicleTransferServiceTypeId || $aspServiceType->id != $vehicleTransferServiceTypeId) {
+			return false;
+		}
+
+		return true;
+	}
+
 	public function isActivityBulkOnApproval($activity) {
 		$isMobile = 0; //WEB
 		//MOBILE APP
@@ -2742,8 +2808,14 @@ class ActivityController extends Controller {
 					if (date('Y-m-d', strtotime($activity->case->date)) >= "2022-04-01") {
 						$isApproved = false;
 						$approver = '';
-						//GREATER THAN 10000
-						if (floatval($invoiceAmount) > 10000) {
+						//VEHICLE DELIVERY - L1 ONLY VERIFICATION IRRESPECTIVE OF AMOUNT
+						if ($this->isL1OnlyVerification($activity)) {
+							$activityStatusId = 11; //Waiting for Invoice Generation by ASP
+							$isApproved = true;
+							$approver = '1';
+							$sendBreakdownOrEmptyreturnChargesWhatsappSms = true;
+						} elseif (floatval($invoiceAmount) > 10000) {
+							//GREATER THAN 10000
 							//L1
 							if (Auth::user()->activity_approval_level_id == 1) {
 								$activityStatusId = 18; //Waiting for L2 Bulk Verification

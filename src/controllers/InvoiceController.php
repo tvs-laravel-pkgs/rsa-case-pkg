@@ -324,6 +324,7 @@ class InvoiceController extends Controller {
 		return Invoices::select([
 			'Invoices.id as asp_invoice_id',
 			'Invoices.invoice_no as asp_invoice_no',
+			'Invoices.created_at as document_date',
 			'generic_invoices.number as fee_number',
 			'generic_invoices.date as fee_date',
 			'generic_invoices.amount as fee_amount',
@@ -332,11 +333,21 @@ class InvoiceController extends Controller {
 			'asps.workshop_name',
 			'asps.supplier_number',
 			'asps.supplier_site_number',
+			'asps.has_gst',
+			'asps.gst_registration_number',
+			'asps.tax_calculation_method',
+			'asps.bank_name',
+			'asps.bank_account_number',
+			'asps.bank_ifsc_code',
+			'asps.pan_number',
+			'asps.check_in_favour',
 			'locations.name as location_name',
+			'registered_office_states.name as state_name',
 		])
 			->join('generic_invoices', 'generic_invoices.id', '=', 'Invoices.platform_fee_invoice_id')
 			->join('asps', 'asps.id', '=', 'generic_invoices.invoice_to_id')
 			->leftJoin('locations', 'locations.id', '=', 'asps.location_id')
+			->leftJoin('states as registered_office_states', 'registered_office_states.id', '=', 'asps.registered_office_state_id')
 			->whereIn('Invoices.id', $invoiceIds)
 			->where('generic_invoices.invoice_type_id', AspPlatformFeeService::INVOICE_TYPE_ID)
 			->whereNull('generic_invoices.deleted_at')
@@ -352,16 +363,29 @@ class InvoiceController extends Controller {
 			'generic_invoices.date as fee_date',
 			'generic_invoices.amount as fee_amount',
 			'generic_invoice_item_details.description as asp_invoice_no',
+			'platform_fee_invoices.date as document_date',
 			'asps.asp_code',
 			'asps.axpta_code',
 			'asps.workshop_name',
 			'asps.supplier_number',
 			'asps.supplier_site_number',
+			'asps.has_gst',
+			'asps.gst_registration_number',
+			'asps.tax_calculation_method',
+			'asps.bank_name',
+			'asps.bank_account_number',
+			'asps.bank_ifsc_code',
+			'asps.pan_number',
+			'asps.check_in_favour',
 			'locations.name as location_name',
+			'registered_office_states.name as state_name',
 		])
 			->join('asps', 'asps.id', '=', 'generic_invoices.invoice_to_id')
 			->leftJoin('locations', 'locations.id', '=', 'asps.location_id')
+			->leftJoin('states as registered_office_states', 'registered_office_states.id', '=', 'asps.registered_office_state_id')
 			->leftJoin('generic_invoice_item_details', 'generic_invoice_item_details.invoice_id', '=', 'generic_invoices.id')
+			//DOCUMENT DATE OF A CREDIT NOTE IS THE DATE OF ITS ORIGINAL PLATFORM FEE INVOICE
+			->leftJoin('generic_invoices as platform_fee_invoices', 'platform_fee_invoices.id', '=', 'generic_invoices.reference_invoice_id')
 			->where('generic_invoices.invoice_type_id', AspPlatformFeeService::CREDIT_NOTE_TYPE_ID)
 			->where(function ($query) use ($startDate, $endDate) {
 				if (!empty($startDate) && !empty($endDate)) {

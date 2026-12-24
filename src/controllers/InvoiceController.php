@@ -275,8 +275,8 @@ class InvoiceController extends Controller {
 			//KEEP THE TICKETS OF EACH ASP INVOICE TOGETHER SO ITS PLATFORM FEE ROW FOLLOWS THEM
 			$activities = $activities->groupBy('invoice_id')->flatten(1);
 
-			//PLATFORM FEE CREDIT NOTES DATED IN THE PERIOD
-			$platformFeeCreditNotes = $this->getPlatformFeeCreditNotesForAxapta($startDate, $endDate);
+			//PLATFORM FEE CREDIT NOTES DATED IN THE PERIOD (ONLY WHEN ENABLED)
+			$platformFeeCreditNotes = config('rsa.AXAPTA_PLATFORM_FEE_CREDIT_NOTE_ENABLED') ? $this->getPlatformFeeCreditNotesForAxapta($startDate, $endDate) : collect();
 
 			if ($activities->isEmpty() && $platformFeeCreditNotes->isEmpty()) {
 				return Redirect::to(route('angular') . '/#!/rsa-case-pkg/invoice/list/' . $request->typeId)->with('error', 'No data not found');
@@ -301,16 +301,38 @@ class InvoiceController extends Controller {
 						$row->setBackground('#CCCCCC');
 					});
 					$sheet->fromArray($exportInfo);
+					$this->setAxaptaAmountColumnsFormat($sheet, $exportInfo, ['AmountCurDebit', 'AmountCurCredit']);
 				});
 				$axaptaInfo->sheet('Details', function ($sheet) use ($exportSheet2Info) {
 					$sheet->cell(1, function ($row) {
 						$row->setBackground('#CCCCCC');
 					});
 					$sheet->fromArray($exportSheet2Info);
+					$this->setAxaptaAmountColumnsFormat($sheet, $exportSheet2Info, ['GST VALUE', 'GRAND TOTAL']);
 				});
 			})->export('xlsx');
 		} catch (\Exception $e) {
 			return Redirect::to(route('angular') . '/#!/rsa-case-pkg/invoice/list/' . $request->typeId)->with('error', $e->getMessage() . '. Line:' . $e->getLine() . '. File:' . $e->getFile());
+		}
+	}
+
+	//AXAPTA EXPORT - AMOUNT COLUMNS (FOUND BY HEADING) ARE SHOWN AS NUMBERS WITH 2 DECIMALS
+	private function setAxaptaAmountColumnsFormat($sheet, $rows, $headings) {
+		$firstRow = reset($rows);
+		if (!is_array($firstRow)) {
+			return;
+		}
+		$columnKeys = array_keys($firstRow);
+		$lastRow = count($rows) + 1;
+		foreach ($headings as $heading) {
+			$columnIndex = array_search($heading, $columnKeys);
+			if ($columnIndex === false) {
+				continue;
+			}
+			$column = \PHPExcel_Cell::stringFromColumnIndex($columnIndex);
+			$sheet->setColumnFormat([
+				$column . '2:' . $column . $lastRow => '0.00',
+			]);
 		}
 	}
 

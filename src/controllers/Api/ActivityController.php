@@ -978,7 +978,9 @@ class ActivityController extends Controller {
 				'bo_not_collected_amount.value as cc_not_collected_amount',
 				'bo_colleced_amount.value as cc_colleced_amount',
 				'bo_po_amount.value as payout_amount',
-				'activities.id as activity_id'
+				'activities.id as activity_id',
+				//VEHICLE TRANSFER TICKET FOR THE SEPARATE VEHICLE TRANSFER / NON VEHICLE TRANSFER INVOICING
+				DB::raw('IF(activities.service_type_id = ' . intval(config('rsa.VEHICLE_TRANSFER_SERVICE_TYPE_ID')) . ', 1, 0) as is_vehicle_transfer')
 			)
 				->join('asps', 'asps.id', 'activities.asp_id')
 				->join('cases', 'cases.id', 'activities.case_id')
@@ -1019,6 +1021,10 @@ class ActivityController extends Controller {
 			saveApiLog(105, NULL, $request->all(), $errors, NULL, 120);
 
 			DB::commit();
+			//VEHICLE TRANSFER AND NON VEHICLE TRANSFER TICKETS MUST BE INVOICED SEPARATELY WHEN ENABLED
+			$platformFeeAsp = Asp::find($asp->id);
+			$asp->vehicle_transfer_platform_fee_enabled = ($platformFeeAsp && $platformFeeAsp->hasVehicleTransferPlatformFee()) ? 1 : 0;
+
 			return response()->json([
 				'success' => true,
 				'invoiceable_activities' => $invoiceable_activities,

@@ -247,14 +247,14 @@
 
 <!-- RSA-ACTIVITY-APPROVED -->
 <script type="text/javascript">
-    var activity_approved_list_template_url = "{{URL::asset($rsa_case_pkg_path.'/public/themes/'.$theme.'/rsa-case-pkg/activity-approved/list.html')}}";
+    var activity_approved_list_template_url = "{{URL::asset($rsa_case_pkg_path.'/public/themes/'.$theme.'/rsa-case-pkg/activity-approved/list.html?v=1')}}";
     var activity_approved_filter_url = "{{url('rsa-case-pkg/activity-approved/get-filter-data')}}";
     var activity_approved_get_list_url = "{{url('rsa-case-pkg/activity-approved/get-list/')}}";
 
     var activity_approved_invoice_preview_template_url = "{{URL::asset($rsa_case_pkg_path.'/public/themes/'.$theme.'/rsa-case-pkg/activity-approved/invoice-preview.html?v=6')}}";
     var activity_approved_invoice_preview_data_url = "{{url('rsa-case-pkg/activity-approved/get-details/')}}";
 </script>
-<script type="text/javascript" src="{{URL::asset($rsa_case_pkg_path.'/public/themes/'.$theme.'/rsa-case-pkg/activity-approved/controller.js?v=12')}}"></script>
+<script type="text/javascript" src="{{URL::asset($rsa_case_pkg_path.'/public/themes/'.$theme.'/rsa-case-pkg/activity-approved/controller.js?v=13')}}"></script>
 
 
 <!-- UNCLAIMED TICKETS -->

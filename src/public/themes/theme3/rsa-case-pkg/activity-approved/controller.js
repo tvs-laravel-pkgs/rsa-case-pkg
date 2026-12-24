@@ -13,6 +13,9 @@ app.component('approvedActivityList', {
             activity_approved_filter_url
         ).then(function(response) {
             self.extras = response.data.extras;
+            //SEPARATE VEHICLE TRANSFER / NON VEHICLE TRANSFER TABS FOR ASPS WITH THE VEHICLE TRANSFER PLATFORM FEE PERCENTAGE
+            self.vehicle_transfer_platform_fee_enabled = response.data.vehicle_transfer_platform_fee_enabled ? true : false;
+            self.platform_fee_category = self.vehicle_transfer_platform_fee_enabled ? 'vehicle_transfer' : '';
 
             var cols = [
                 { data: 'action', searchable: false },
@@ -60,6 +63,7 @@ app.component('approvedActivityList', {
                             d.service_type_id = $('#service_type_id').val();
                             d.finance_status_id = $('#finance_status_id').val();
                             d.client_id = $('#client_id').val();
+                            d.platform_fee_category = self.platform_fee_category;
                         }
                     },
                     infoCallback: function(settings, start, end, max, total, pre) {
@@ -94,6 +98,17 @@ app.component('approvedActivityList', {
             };
 
             $scope.refresh = function() {
+                $('#invoice_generation_table').DataTable().ajax.reload();
+            };
+
+            $scope.changePlatformFeeCategory = function(category) {
+                if (self.platform_fee_category == category) {
+                    return;
+                }
+                //CLEAR THE SELECTION SO THAT BOTH CATEGORIES ARE NOT INVOICED TOGETHER
+                self.platform_fee_category = category;
+                $('#select_all_checkbox').prop('checked', false);
+                $(".child_select_all").prop("checked", false);
                 $('#invoice_generation_table').DataTable().ajax.reload();
             };
 

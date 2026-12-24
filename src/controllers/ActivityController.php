@@ -76,6 +76,8 @@ class ActivityController extends Controller {
 		];
 		$this->data['auth_user_details'] = Auth::user();
 		$this->data['isAspRole'] = Entrust::hasRole('asp');
+		//SEPARATE VEHICLE TRANSFER / NON VEHICLE TRANSFER TABS IN APPROVED TICKETS
+		$this->data['vehicle_transfer_platform_fee_enabled'] = (Auth::user()->asp && Auth::user()->asp->hasVehicleTransferPlatformFee()) ? true : false;
 		return response()->json($this->data);
 	}
 
@@ -4757,6 +4759,12 @@ class ActivityController extends Controller {
 		}
 		if ($request->get('client_id')) {
 			$activities->where('cases.client_id', $request->get('client_id'));
+		}
+		//VEHICLE TRANSFER / NON VEHICLE TRANSFER TABS FOR ASPS WITH THE VEHICLE TRANSFER PLATFORM FEE PERCENTAGE
+		if ($request->get('platform_fee_category') == 'vehicle_transfer') {
+			$activities->where('activities.service_type_id', config('rsa.VEHICLE_TRANSFER_SERVICE_TYPE_ID'));
+		} elseif ($request->get('platform_fee_category') == 'non_vehicle_transfer') {
+			$activities->where('activities.service_type_id', '!=', config('rsa.VEHICLE_TRANSFER_SERVICE_TYPE_ID'));
 		}
 		return Datatables::of($activities)
 			->setRowAttr([

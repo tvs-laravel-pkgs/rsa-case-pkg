@@ -104,7 +104,15 @@
                     </div>
                 </div>
             </div>
- -->        <div class="table-responsive">
+ -->        <div class="row" ng-if="$ctrl.vehicle_transfer_platform_fee_enabled">
+                <div class="col-xs-12 col-sm-6">
+                    <ul class="nav nav-tabs customTab-group">
+                        <li ng-class="{'active': $ctrl.platform_fee_category == 'vehicle_transfer'}"><a href="javascript:void(0)" ng-click="changePlatformFeeCategory('vehicle_transfer')">Vehicle Transfer</a></li>
+                        <li ng-class="{'active': $ctrl.platform_fee_category == 'non_vehicle_transfer'}"><a href="javascript:void(0)" ng-click="changePlatformFeeCategory('non_vehicle_transfer')">Non-Vehicle Transfer</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="table-responsive">
                 <div class="customTab-content">
                     <div class="tab-content">
                         <div id="about40" class="tab-pane fade in active">

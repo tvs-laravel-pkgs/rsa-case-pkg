@@ -308,7 +308,7 @@ class InvoiceController extends Controller {
 						$row->setBackground('#CCCCCC');
 					});
 					$sheet->fromArray($exportSheet2Info);
-					$this->setAxaptaAmountColumnsFormat($sheet, $exportSheet2Info, ['GST VALUE', 'GRAND TOTAL']);
+					$this->setAxaptaAmountColumnsFormat($sheet, $exportSheet2Info, ['KM', 'Charges', 'Total Collected', 'Total Km charges', 'Other Charges Total', 'Inter gst (Other State)', 'Intra GST (TN)', 'GST VALUE', 'GRAND TOTAL']);
 				});
 			})->export('xlsx');
 		} catch (\Exception $e) {

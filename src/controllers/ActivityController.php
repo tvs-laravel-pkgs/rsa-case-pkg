@@ -2542,7 +2542,7 @@ class ActivityController extends Controller {
 	// 3. FIRST L1 APPROVAL OF THE TICKET (ALREADY L1 APPROVED TICKETS FOLLOW THE EXISTING AMOUNT BASED FLOW)
 	// 4. CC SERVICE, ASP SERVICE AND FINAL SERVICE ARE VEHICLE TRANSFER (SERVICE NOT CHANGED BY ASP / APPROVER)
 	public function isL1OnlyVerification($activity) {
-		$vehicleTransferServiceTypeId = 40; //Vehicle Transfer
+		$vehicleTransferServiceTypeId = config('rsa.VEHICLE_TRANSFER_SERVICE_TYPE_ID'); //Vehicle Transfer
 
 		//1. L1 APPROVER
 		if (Auth::user()->activity_approval_level_id != 1) {

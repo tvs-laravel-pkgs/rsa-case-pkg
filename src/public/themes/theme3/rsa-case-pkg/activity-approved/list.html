@@ -11,7 +11,7 @@
     <div class="row">
         <div class="col-xs-12 col-sm-12">
             <div class="row">
-                <div class="col-xs-12 col-sm-6">
+                <div class="col-xs-12" ng-class="$ctrl.vehicle_transfer_platform_fee_enabled ? 'col-sm-4' : 'col-sm-6'">
                     <div class="dataTable--left_wrapper">
                         <h2 class="dataTable-title">
                             Approved
@@ -22,7 +22,14 @@
                         <p>Total - <span class="orange-txt"><span class="count">0</span></span></p>
                     </div>
                 </div>
-                <div class="col-xs-12 col-sm-6">
+                <!-- VEHICLE TRANSFER / NON VEHICLE TRANSFER TABS FOR ASPS WITH THE VEHICLE TRANSFER PLATFORM FEE PERCENTAGE -->
+                <div class="col-xs-12 col-sm-4 text-center" ng-if="$ctrl.vehicle_transfer_platform_fee_enabled">
+                    <ul class="nav nav-tabs customTab-group">
+                        <li ng-class="{'active': $ctrl.platform_fee_category == 'vehicle_transfer'}"><a href="javascript:void(0)" ng-click="changePlatformFeeCategory('vehicle_transfer')">Vehicle Transfer</a></li>
+                        <li ng-class="{'active': $ctrl.platform_fee_category == 'non_vehicle_transfer'}"><a href="javascript:void(0)" ng-click="changePlatformFeeCategory('non_vehicle_transfer')">Non-Vehicle Transfer</a></li>
+                    </ul>
+                </div>
+                <div class="col-xs-12" ng-class="$ctrl.vehicle_transfer_platform_fee_enabled ? 'col-sm-4' : 'col-sm-6'">
                     <div class="dataTable-top--right_wrapper">
                         <ul class="dataTable-top--right_group list-inline">
                             <li><input class="filterTable" type="text" placeholder="Search"></li>

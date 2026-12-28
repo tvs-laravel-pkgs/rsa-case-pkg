@@ -3079,6 +3079,17 @@ class Activity extends Model {
 				]);
 			}
 
+			//PLATFORM FEE PERCENTAGE BASED ON THE TICKET CATEGORY (VEHICLE TRANSFER / NON VEHICLE TRANSFER)
+			$platformFeePercentageResponse = Invoices::getPlatformFeePercentage($asp, $activitiesCount->pluck('id')->toArray());
+			if (!$platformFeePercentageResponse['success']) {
+				return response()->json([
+					'success' => false,
+					'errors' => [
+						$platformFeePercentageResponse['message'],
+					],
+				]);
+			}
+
 			//CALCULATE TAX FOR INVOICE
 			Invoices::calculateTax($asp, $activity_ids);
 
@@ -3120,7 +3131,7 @@ class Activity extends Model {
 			$data['platform_fee_ack_pending'] = $asp->isPlatformFeeAckPending() ? true : false;
 			$data['platform_fee_applicable'] = ($asp->enable_platform_fee || $data['platform_fee_ack_pending']) ? true : false;
 			if ($data['platform_fee_applicable']) {
-				$platformFee = Invoices::calculatePlatformFee($activity_detail->taxable_amount);
+				$platformFee = Invoices::calculatePlatformFee($activity_detail->taxable_amount, $platformFeePercentageResponse['percentage']);
 				$data['platform_fee_percentage'] = $platformFee['percentage'];
 				$data['platform_fee_amount'] = number_format($platformFee['amount'], 2);
 				$data['net_payable_amount'] = number_format(floatval($activity_detail->invoice_amount) - $platformFee['amount'], 2);

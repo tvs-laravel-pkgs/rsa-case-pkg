@@ -11,7 +11,8 @@ class CasesU9 extends Migration {
 	 */
 	public function up() {
 		//CRM CASE REMARKS CAN BE LONGER THAN 255 CHARACTERS
-		DB::statement('ALTER TABLE `cases` MODIFY `description` TEXT NULL;');
+		//VARCHAR IS USED INSTEAD OF TEXT SINCE IT DOES NOT REBUILD THE TABLE. FAILS IMMEDIATELY IF A REBUILD IS NEEDED
+		DB::statement('ALTER TABLE `cases` MODIFY `description` VARCHAR(5000) NULL, ALGORITHM=INPLACE, LOCK=NONE;');
 	}
 
 	/**

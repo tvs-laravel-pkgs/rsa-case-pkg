@@ -590,8 +590,25 @@ class ActivityController extends Controller {
 		// Reuse same closure — asps already joined in data query
 		$applyCommonFilters($activities);
 
-		return Datatables::of($activities)
-			->setTotalRecords($totalRecords)
+		$hasFilters = collect($request->only([
+			'ticket_date',
+			'call_center_id',
+			'case_number',
+			'asp_code',
+			'service_type_id',
+			'finance_status_id',
+			'status_id',
+			'activity_status_id',
+			'client_id',
+		]))->filter()->isNotEmpty();
+
+		$datatable = Datatables::of($activities)->setTotalRecords($totalRecords);
+		if ($hasFilters) {
+			// Filters are already in the query; this makes DataTables recount the filtered records. true keeps global search on
+			$datatable->filter(function () {}, true);
+		}
+
+		return $datatable
 			->editColumn('case_date', function ($row) {
 				return $row->case_date ? date('d-m-Y H:i:s', strtotime($row->case_date)) : '';
 			})
@@ -770,8 +787,25 @@ class ActivityController extends Controller {
 		// Reuse same closure — asps already joined in data query
 		$applyCommonFilters($activities);
 
-		return Datatables::of($activities)
-			->setTotalRecords($totalRecords)
+		$hasFilters = collect($request->only([
+			'ticket_date',
+			'call_center_id',
+			'case_number',
+			'asp_code',
+			'service_type_id',
+			'finance_status_id',
+			'status_id',
+			'activity_status_id',
+			'client_id',
+		]))->filter()->isNotEmpty();
+
+		$datatable = Datatables::of($activities)->setTotalRecords($totalRecords);
+		if ($hasFilters) {
+			// Filters are already in the query; this makes DataTables recount the filtered records. true keeps global search on
+			$datatable->filter(function () {}, true);
+		}
+
+		return $datatable
 			->editColumn('case_date', function ($row) {
 				return $row->case_date ? date('d-m-Y H:i:s', strtotime($row->case_date)) : '';
 			})

@@ -517,8 +517,6 @@ class ActivityController extends Controller {
 			// 'configs.name as source',
 			'clients.name as client',
 			// 'call_centers.name as call_center',
-			'bo_km_travelled.value as boKmTravelled',
-			'bo_payout_amount.value as boPayoutAmount',
 			'activities.status_id',
 			'activity_logs.asp_data_filled_at',
 			'activity_logs.bo_approved_at',
@@ -532,14 +530,6 @@ class ActivityController extends Controller {
 				ELSE NULL
 			END) as due_days_sort"),
 		])
-			->leftJoin('activity_details as bo_km_travelled', function ($join) {
-				$join->on('bo_km_travelled.activity_id', 'activities.id')
-					->where('bo_km_travelled.key_id', 158); //BO KM TRAVELLED
-			})
-			->leftJoin('activity_details as bo_payout_amount', function ($join) {
-				$join->on('bo_payout_amount.activity_id', 'activities.id')
-					->where('bo_payout_amount.key_id', 182); //BO PAYOUT AMOUNT
-			})
 			->leftjoin('asps', 'asps.id', 'activities.asp_id')
 			->leftjoin('cases', 'cases.id', 'activities.case_id')
 			->leftjoin('clients', 'clients.id', 'cases.client_id')
@@ -608,7 +598,7 @@ class ActivityController extends Controller {
 			$datatable->filter(function () {}, true);
 		}
 
-		return $datatable
+		$datatable
 			->editColumn('case_date', function ($row) {
 				return $row->case_date ? date('d-m-Y H:i:s', strtotime($row->case_date)) : '';
 			})
@@ -653,8 +643,11 @@ class ActivityController extends Controller {
 			])
 			->addColumn('action', function ($activities) {
 				return '<input type="checkbox" class="ticket_id no-link child_select_all" name="activity_ids[]" value="' . $activities->id . '">';
-			})
-			->make(true);
+			});
+
+		$this->limitVerificationQueryToPage($datatable->getFilteredQuery());
+
+		return $datatable->make(true);
 	}
 
 	public function getIndividualVerificationList(Request $request) {
@@ -704,8 +697,6 @@ class ActivityController extends Controller {
 			// 'configs.name as source',
 			'clients.name as client',
 			// 'call_centers.name as call_center',
-			'bo_km_travelled.value as boKmTravelled',
-			'bo_payout_amount.value as boPayoutAmount',
 			'activities.status_id',
 			'activity_logs.asp_data_filled_at',
 			'activity_logs.cc_clarified_at',
@@ -729,14 +720,6 @@ class ActivityController extends Controller {
 				ELSE NULL
 			END) as due_days_sort"),
 		])
-			->leftJoin('activity_details as bo_km_travelled', function ($join) {
-				$join->on('bo_km_travelled.activity_id', 'activities.id')
-					->where('bo_km_travelled.key_id', 158); //BO KM TRAVELLED
-			})
-			->leftJoin('activity_details as bo_payout_amount', function ($join) {
-				$join->on('bo_payout_amount.activity_id', 'activities.id')
-					->where('bo_payout_amount.key_id', 182); //BO PAYOUT AMOUNT
-			})
 			->leftjoin('asps', 'asps.id', 'activities.asp_id')
 			->leftjoin('cases', 'cases.id', 'activities.case_id')
 			->leftjoin('clients', 'clients.id', 'cases.client_id')
@@ -805,7 +788,7 @@ class ActivityController extends Controller {
 			$datatable->filter(function () {}, true);
 		}
 
-		return $datatable
+		$datatable
 			->editColumn('case_date', function ($row) {
 				return $row->case_date ? date('d-m-Y H:i:s', strtotime($row->case_date)) : '';
 			})
@@ -861,8 +844,40 @@ class ActivityController extends Controller {
 				'id' => function ($activities) {
 					return route('angular') . '/#!/rsa-case-pkg/activity-verification/2/view/' . $activities->id;
 				},
-			])
-			->make(true);
+			]);
+
+		$this->limitVerificationQueryToPage($datatable->getFilteredQuery());
+
+		return $datatable->make(true);
+	}
+
+	// Finds the ids of the requested page first, so that the detail joins run only for the rows being displayed
+	private function limitVerificationQueryToPage($query) {
+		// Rows with equal sort values need a fixed order, otherwise they can repeat or go missing between pages
+		$query->orderBy('activities.id');
+
+		$pageQuery = clone $query;
+		$pageQuery->columns = array_filter($query->columns, function ($column) use ($query) {
+			if ($column instanceof \Illuminate\Database\Query\Expression) {
+				// due_days_sort is needed only when sorting by due days
+				return Str::contains(json_encode($query->orders), 'due_days_sort');
+			}
+			return in_array($column, ['activities.id', 'cases.date as case_date']);
+		});
+		$activityIds = $pageQuery->pluck('id')->toArray();
+
+		$query->offset = null;
+		$query->limit = null;
+		$query->whereIn('activities.id', $activityIds)
+			->addSelect('bo_km_travelled.value as boKmTravelled', 'bo_payout_amount.value as boPayoutAmount')
+			->leftJoin('activity_details as bo_km_travelled', function ($join) {
+				$join->on('bo_km_travelled.activity_id', 'activities.id')
+					->where('bo_km_travelled.key_id', 158); //BO KM TRAVELLED
+			})
+			->leftJoin('activity_details as bo_payout_amount', function ($join) {
+				$join->on('bo_payout_amount.activity_id', 'activities.id')
+					->where('bo_payout_amount.key_id', 182); //BO PAYOUT AMOUNT
+			});
 	}
 
 	public function viewActivityStatus($view_type_id = NULL, $activity_status_id) {

@@ -61,7 +61,7 @@ class CaseController extends Controller {
 				'description' => [
 					'nullable',
 					'string',
-					'max:255',
+					'max:5000',
 					'regex:/^[^=]/',
 				],
 				'status' => [

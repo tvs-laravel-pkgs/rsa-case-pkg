@@ -25,8 +25,8 @@
                 <!-- VEHICLE TRANSFER / NON VEHICLE TRANSFER TABS FOR ASPS WITH THE VEHICLE TRANSFER PLATFORM FEE PERCENTAGE -->
                 <div class="col-xs-12 col-sm-4 text-center" ng-if="$ctrl.vehicle_transfer_platform_fee_enabled">
                     <ul class="nav nav-tabs customTab-group">
-                        <li ng-class="{'active': $ctrl.platform_fee_category == 'vehicle_transfer'}"><a href="javascript:void(0)" ng-click="changePlatformFeeCategory('vehicle_transfer')">Vehicle Transfer</a></li>
-                        <li ng-class="{'active': $ctrl.platform_fee_category == 'non_vehicle_transfer'}"><a href="javascript:void(0)" ng-click="changePlatformFeeCategory('non_vehicle_transfer')">Non-Vehicle Transfer</a></li>
+                        <li ng-class="{'active': $ctrl.platform_fee_category == 'vehicle_transfer'}"><a href="javascript:void(0)" ng-click="changePlatformFeeCategory('vehicle_transfer')">Vehicle Transfer <span style="display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 4px; background-color: #c9302c; color: #ffffff; font-family: 'titilliumWeb-bold'; font-size: 12px; line-height: 1.4; vertical-align: middle; white-space: nowrap;">NEW!</span></a></li>
+                        <li ng-class="{'active': $ctrl.platform_fee_category == 'non_vehicle_transfer'}"><a href="javascript:void(0)" ng-click="changePlatformFeeCategory('non_vehicle_transfer')">RSA <span style="display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 4px; background-color: #c9302c; color: #ffffff; font-family: 'titilliumWeb-bold'; font-size: 12px; line-height: 1.4; vertical-align: middle; white-space: nowrap;">NEW!</span></a></li>
                     </ul>
                 </div>
                 <div class="col-xs-12" ng-class="$ctrl.vehicle_transfer_platform_fee_enabled ? 'col-sm-4' : 'col-sm-6'">

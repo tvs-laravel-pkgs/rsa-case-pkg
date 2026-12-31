@@ -247,7 +247,7 @@
 
 <!-- RSA-ACTIVITY-APPROVED -->
 <script type="text/javascript">
-    var activity_approved_list_template_url = "{{URL::asset($rsa_case_pkg_path.'/public/themes/'.$theme.'/rsa-case-pkg/activity-approved/list.html?v=2')}}";
+    var activity_approved_list_template_url = "{{URL::asset($rsa_case_pkg_path.'/public/themes/'.$theme.'/rsa-case-pkg/activity-approved/list.html?v=4')}}";
     var activity_approved_filter_url = "{{url('rsa-case-pkg/activity-approved/get-filter-data')}}";
     var activity_approved_get_list_url = "{{url('rsa-case-pkg/activity-approved/get-list/')}}";
 
